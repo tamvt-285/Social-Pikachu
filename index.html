@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans
 header{background:var(--blue);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;justify-content:center;gap:10px;position:relative}
 header img{width:92px;background:#fff;border-radius:8px;padding:5px}
 h1{margin:0;font-size:19px}
-header button{position:absolute;right:6px;bottom:8px;background:none;color:#fff;border:0;font-size:22px}
+header button{position:absolute;right:6px;top:calc(50% + env(safe-area-inset-top) / 2);transform:translateY(-50%);line-height:1;background:none;color:#fff;border:0;font-size:22px}
 main{max-width:620px;margin:auto;padding:12px}
 section{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 10px}
@@ -63,6 +63,10 @@ button:disabled{opacity:.5;cursor:default}
 aside{position:sticky;top:8px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;background:var(--card);border-radius:14px;padding:10px 8px}
 aside h2{font-size:14px;margin-bottom:4px}
 #picked{margin:0;padding-left:22px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#choose .bar input{flex:1 1 100%}
+.act{display:flex;gap:6px;flex:none}
+#members form{width:100%;margin:2px 0}
+#close{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -79,7 +83,7 @@ aside h2{font-size:14px;margin-bottom:4px}
 <div>
 <section>
   <h2>Điểm danh</h2>
-  <div class="bar"><button id="all">Chọn tất cả</button><button id="none">Bỏ chọn hết</button></div>
+  <div class="bar"><input id="search" type="search" placeholder="🔍 Tìm tên" aria-label="Tìm tên người chơi" autocomplete="off"><button id="none">Bỏ chọn hết</button></div>
   <div class="people" id="fixed"></div>
 </section>
 <section>
@@ -100,11 +104,12 @@ aside h2{font-size:14px;margin-bottom:4px}
   <button type="button" id="back">Sửa danh sách</button>
 </section>
 <section id="admin" hidden>
+  <button type="button" id="close">‹ Quay lại điểm danh</button>
   <h2>Quản trị danh sách cố định</h2>
   <form class="row" id="addMember"><input id="member" placeholder="Tên thành viên mới" aria-label="Tên thành viên mới" maxlength="30" required><button class="primary">Thêm</button></form>
   <p id="adminMsg" role="status"></p>
+  <input id="adminSearch" type="search" placeholder="🔍 Tìm tên" aria-label="Tìm thành viên" autocomplete="off">
   <div id="members"></div>
-  <button type="button" id="close">Quay lại điểm danh</button>
 </section>
 </main>
 <footer><div><span id="count"></span><button type="button" id="done">Hoàn tất</button></div></footer>
@@ -138,7 +143,10 @@ function saveMembers(){
   render();
 }
 function admin(o){$('admin').hidden=!o;$('choose').hidden=o;$('result').hidden=true;$('pick').closest('section').hidden=o;document.querySelector('footer').hidden=o;scrollTo(0,0)}
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
 function render(){
+  members.sort((a,b)=>a.n.localeCompare(b.n,'vi'));
+  const q=norm($('search').value.trim());
   const y=view.getFullYear(),m=view.getMonth();
   $('month').textContent=`Tháng ${m+1}/${y}`;
   $('cal').replaceChildren(...['T2','T3','T4','T5','T6','T7','CN'].map(t=>Object.assign(document.createElement('small'),{textContent:t})));
@@ -150,10 +158,11 @@ function render(){
   }
   const day=get();
   const label=new Date(sel+'T00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
-  $('pick').textContent='📅 '+label+' ▾';
+  $('pick').textContent=label+' ▾';
   $('dateTitle').textContent='Chi tiết '+label;
-  $('fixed').replaceChildren(...members.filter(m=>!m.off||day.p.includes(m.id)).sort((x,y)=>day.p.includes(y.id)-day.p.includes(x.id)).map((m,i)=>btn(m.n,day.p.includes(m.id),()=>{
+  $('fixed').replaceChildren(...members.filter(m=>(!m.off||day.p.includes(m.id))&&norm(m.n).includes(q)).sort((x,y)=>day.p.includes(y.id)-day.p.includes(x.id)).map((m,i)=>btn(m.n,day.p.includes(m.id),()=>{
     if(day.p.includes(m.id)){day.p=day.p.filter(x=>x!==m.id);unpay(day,'p'+m.id)}else day.p.push(m.id);
+    $('search').value='';
     save(day);
   })));
   $('guests').replaceChildren(...day.g.map((n,i)=>{
@@ -180,11 +189,20 @@ function render(){
     box.onchange=()=>{if(box.checked)day.paid=[...paid,k];else unpay(day,k);save(day)};
     row.append(box,name,money);return row;
   }));
-  $('members').replaceChildren(...members.filter(m=>!m.off).map((m,i)=>{
+  $('members').replaceChildren(...members.filter(m=>!m.off&&norm(m.n).includes(norm($('adminSearch').value.trim()))).map((m,i)=>{
     const row=document.createElement('div'),name=document.createElement('span');
     name.textContent=m.n;
     const del=btn('Xóa',null,()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Xác nhận xóa';return}m.off=true;saveMembers()});
-    row.append(name,del);return row;
+    const edit=btn('Sửa',null,()=>{
+      const form=document.createElement('form'),input=document.createElement('input'),ok=document.createElement('button');
+      form.className='row';input.value=m.n;input.maxLength=30;input.required=true;input.setAttribute('aria-label','Sửa tên '+m.n);
+      ok.className='primary';ok.textContent='Lưu';
+      form.append(input,ok,btn('Hủy',null,render));
+      form.onsubmit=e=>{e.preventDefault();const n=input.value.trim();if(!n)return;m.n=n;$('adminMsg').textContent=`Đã đổi tên thành ${n}.`;saveMembers()};
+      row.replaceChildren(form);input.focus();
+    });
+    const actions=document.createElement('span');actions.className='act';actions.append(edit,del);
+    row.append(name,actions);return row;
   }));
 }
 function openCal(o){$('calBox').hidden=!o;$('pick').setAttribute('aria-expanded',o)}
@@ -194,7 +212,7 @@ $('done').onclick=()=>{openCal(false);show(true);scrollTo(0,0)};
 $('back').onclick=()=>show(false);
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
-$('all').onclick=()=>{const d=get();d.p=[...new Set([...d.p,...members.filter(m=>!m.off).map(m=>m.id)])];save(d)};
+$('search').oninput=$('adminSearch').oninput=()=>render();
 let armed;
 $('none').onclick=e=>{
   const b=e.target;
