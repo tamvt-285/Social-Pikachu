@@ -67,10 +67,32 @@ aside h2{font-size:14px;margin-bottom:4px}
 .act{display:flex;gap:6px;flex:none}
 #members form{width:100%;margin:2px 0}
 #close{margin-bottom:10px}
+header img{width:72px}
+h1{font-size:17px!important}
+header button{font-size:19px!important;padding:6px;min-width:34px}
+#cam{right:42px}
+#shot{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--ink);color:#fff;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 12px 20px}
+#shot img{max-width:100%}
+.attach{display:block;margin:8px 0;padding:8px;border:1px dashed var(--blue);border-radius:10px;text-align:center;cursor:pointer;position:relative}
+.attach input{position:absolute;inset:0;width:100%;opacity:0}
+.attach:focus-within{outline:3px solid #f0a500}
+#billList{display:flex;flex-wrap:wrap;gap:8px}
+#billList div{display:flex;flex-direction:column;gap:4px;width:88px}
+#billList img{width:88px;height:88px;object-fit:cover;border-radius:8px;cursor:pointer}
+#billList button{min-height:30px;padding:2px;font-size:12px}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0;padding-left:8px;padding-right:8px}
+.brand{display:flex;align-items:center;gap:6px}
+header img{width:64px}
+.tools{display:flex;justify-content:space-evenly;align-items:center}
+header .tools button{position:static;transform:none;min-width:30px;padding:4px;line-height:1}
+#wipe{margin-top:16px;width:100%;color:#b00020;border-color:#b00020}
+.tools{justify-content:flex-end}
+#cam,#back{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><h1>Social Pikachu</h1><button type="button" id="gear" aria-label="Quản trị thành viên">⚙</button></header>
+<header><span></span><div class="brand"><img src="logo.png" alt=""><h1>Social Pikachu</h1></div><div class="tools"><button type="button" id="gear" aria-label="Quản trị thành viên">⚙</button></div></header>
+<div id="shot" hidden><button type="button" id="shotClose">Đóng</button><p>Nhấn giữ vào ảnh để lưu</p><img id="shotImg" alt="Ảnh bill"></div>
 <main>
 <section>
   <button id="pick" type="button" aria-expanded="false"></button>
@@ -99,8 +121,12 @@ aside h2{font-size:14px;margin-bottom:4px}
   <input id="money" inputmode="numeric" placeholder="Tổng tiền hôm nay (đ)" aria-label="Tổng tiền phải thanh toán">
   <div class="sum"><span id="total"></span><span>Mỗi người <strong id="each"></strong></span></div>
   <div id="extra"></div>
+  <label class="attach">📎 Đính kèm ảnh bill<input type="file" id="billFile" accept="image/*" multiple></label>
+  <div id="billList"></div>
+  <div id="billMsg" role="status"></div>
   <div id="paid"></div>
   <div id="rows"></div>
+  <button type="button" id="cam" class="primary">Tính tiền</button>
   <button type="button" id="back">Sửa danh sách</button>
 </section>
 <section id="admin" hidden>
@@ -110,6 +136,7 @@ aside h2{font-size:14px;margin-bottom:4px}
   <p id="adminMsg" role="status"></p>
   <input id="adminSearch" type="search" placeholder="🔍 Tìm tên" aria-label="Tìm thành viên" autocomplete="off">
   <div id="members"></div>
+  <button type="button" id="wipe">🗑 Xóa toàn bộ dữ liệu</button>
 </section>
 </main>
 <footer><div><span id="count"></span><button type="button" id="done">Hoàn tất</button></div></footer>
@@ -178,6 +205,7 @@ function render(){
   const players=[...members.filter(m=>day.p.includes(m.id)).map(m=>['p'+m.id,m.n]),...day.g.map(n=>['g'+n,n+' *'])];
   $('pickedTitle').textContent=`Đã chọn (${count})`;
   $('picked').replaceChildren(...players.map(([,n])=>Object.assign(document.createElement('li'),{textContent:n})));
+  shot={label,money:day.m,each,players,paid:day.paid||[]};
   const paid=day.paid||[], done=players.filter(([k])=>paid.includes(k)).length;
   $('paid').textContent=`Đã trả ${done}/${count}, còn thiếu ${vnd((count-done)*each)}`;
   $('rows').replaceChildren(...players.map(([k,n],i)=>{
@@ -208,7 +236,7 @@ function render(){
 function openCal(o){$('calBox').hidden=!o;$('pick').setAttribute('aria-expanded',o)}
 function show(r){$('result').hidden=!r;$('choose').hidden=r;document.querySelector('footer').hidden=r}
 $('pick').onclick=()=>openCal($('calBox').hidden);
-$('done').onclick=()=>{openCal(false);show(true);scrollTo(0,0)};
+$('done').onclick=()=>{showPhotos();openCal(false);show(true);scrollTo(0,0)};
 $('back').onclick=()=>show(false);
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
@@ -228,6 +256,97 @@ $('addMember').onsubmit=e=>{
   members.push({id:Math.max(-1,...members.map(m=>m.id))+1,n});$('member').value='';
   $('adminMsg').textContent=`Đã thêm ${n}.`;saveMembers();
 };
+const idb=new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('bills');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+idb.catch(()=>{});
+async function bills(day,change){
+  const d=await idb;
+  return new Promise((ok,no)=>{
+    const t=d.transaction('bills',change?'readwrite':'readonly'),s=t.objectStore('bills'),r=s.get(day);let list=[];
+    r.onsuccess=()=>{list=r.result||[];if(change){list=change(list);list.length?s.put(list,day):s.delete(day)}};
+    t.oncomplete=()=>ok(list);t.onerror=t.onabort=()=>no(t.error);
+  });
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{
+    img.src=url;await img.decode();
+    const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.8);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function showPhotos(){
+  const day=sel;$('billList').replaceChildren();$('billMsg').textContent='';
+  try{
+    const list=await bills(day);if(day!==sel)return;
+    $('billList').replaceChildren(...list.map(src=>{
+      const box=document.createElement('div'),img=new Image();
+      img.src=src;img.alt='Ảnh bill đính kèm';img.onclick=()=>{$('shotImg').src=src;$('shot').hidden=false};
+      const del=btn('Xóa',null,async()=>{
+        if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Xóa ảnh?';return}
+        try{await bills(day,l=>l.filter(x=>x!==src));showPhotos()}catch(e){$('billMsg').textContent='Không xóa được ảnh.'}
+      });
+      box.append(img,del);return box;
+    }));
+  }catch(e){$('billMsg').textContent='Máy này không lưu được ảnh.'}
+}
+$('billFile').onchange=async e=>{
+  const day=sel,files=[...e.target.files];e.target.value='';
+  $('billMsg').textContent='Đang lưu ảnh…';
+  try{
+    const added=[];for(const f of files)added.push(await shrink(f));
+    await bills(day,l=>[...l,...added]);await showPhotos();
+  }catch(err){$('billMsg').textContent='Không lưu được ảnh này.'}
+};
+let shot;
+$('cam').onclick=async()=>{
+  const {label,money,each,players,paid}=shot;
+  const half=Math.ceil(players.length/2),c=document.createElement('canvas');
+  c.width=750;
+  let photos=[],missing=false;
+  try{photos=await Promise.all((await bills(sel)).map(async src=>{const im=new Image();im.src=src;await im.decode();return im}))}catch(e){missing=true}
+  const listEnd=250+Math.max(half,1)*46+20, size=im=>Math.min(690/im.width,900/im.height);
+  c.height=listEnd+photos.reduce((s,im)=>s+im.height*size(im)+20,0)+(missing?40:0);
+  const x=c.getContext('2d');
+  const text=(t,px,py,size,color='#14284d',bold='',align='left',max)=>{x.font=`${bold} ${size}px system-ui,sans-serif`;x.fillStyle=color;x.textAlign=align;x.fillText(t,px,py,max)};
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#3762ac';x.fillRect(0,0,750,80);
+  text('Social Pikachu',375,52,36,'#fff','bold','center');
+  text(label,375,122,28,'#14284d','bold','center');
+  text(`Tổng: ${vnd(money)} · ${players.length} người`,375,164,26,'#14284d','','center');
+  text(`Mỗi người: ${vnd(each)}`,375,210,34,'#3762ac','bold','center');
+  players.forEach(([k,n],i)=>{
+    const left=i<half?30:390,y=270+(i%half)*46,done=paid.includes(k);
+    text(done?'✓':'☐',left,y,26,done?'#1a7f37':'#8592ab');
+    text(n,left+36,y,24,'#14284d','','left',220);
+    text((each/1000).toLocaleString('vi-VN')+'k',left+330,y,24,'#14284d','bold','right');
+  });
+  if(!players.length)text('Chưa chọn người chơi',375,270,24,'#8592ab','','center');
+  let top=listEnd;
+  for(const im of photos){const k=size(im),w=im.width*k,ht=im.height*k;x.drawImage(im,(750-w)/2,top,w,ht);top+=ht+20}
+  if(missing)text('Không đọc được ảnh đính kèm',375,top+24,22,'#b00020','','center');
+  const url=c.toDataURL('image/png');
+  const bytes=Uint8Array.from(atob(url.split(',')[1]),ch=>ch.charCodeAt(0));
+  const file=new File([bytes],`social-pikachu-${sel}.png`,{type:'image/png'});
+  try{
+    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}
+  }catch(e){if(e.name==='AbortError')return}
+  $('shotImg').src=url;$('shot').hidden=false;
+};
+$('wipe').onclick=async e=>{
+  const b=e.target;
+  if(!b.dataset.ok){
+    b.dataset.ok=1;b.textContent='Bấm lần nữa để xóa vĩnh viễn';
+    setTimeout(()=>{delete b.dataset.ok;b.textContent='🗑 Xóa toàn bộ dữ liệu'},4000);return;
+  }
+  try{
+    const d=await idb;
+    await new Promise((ok,no)=>{const t=d.transaction('bills','readwrite');t.objectStore('bills').clear();t.oncomplete=ok;t.onerror=t.onabort=no});
+    localStorage.removeItem(KEY);localStorage.removeItem(MKEY);
+    location.reload();
+  }catch(err){$('adminMsg').textContent='Chưa xóa được dữ liệu.'}
+};
+$('shotClose').onclick=()=>$('shot').hidden=true;
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
