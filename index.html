@@ -55,6 +55,14 @@ button:disabled{opacity:.5;cursor:default}
 .sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}
 #each{font-size:26px;color:var(--blue)}
 #extra{font-size:13px}
+#choose{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:start}
+#choose section{padding:10px}
+#choose .people{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+#choose .people button{padding:6px 8px;font-size:14px}
+#choose .bar,#choose .row{flex-wrap:wrap}
+aside{position:sticky;top:8px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;background:var(--card);border-radius:14px;padding:10px 8px}
+aside h2{font-size:14px;margin-bottom:4px}
+#picked{margin:0;padding-left:22px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -68,6 +76,7 @@ button:disabled{opacity:.5;cursor:default}
   </div>
 </section>
 <div id="choose">
+<div>
 <section>
   <h2>Điểm danh</h2>
   <div class="bar"><button id="all">Chọn tất cả</button><button id="none">Bỏ chọn hết</button></div>
@@ -78,6 +87,8 @@ button:disabled{opacity:.5;cursor:default}
   <div class="people" id="guests"></div>
   <form class="row" id="add"><input id="guest" placeholder="Tên người chơi" aria-label="Tên người chơi ngoài" maxlength="30"><button class="primary">Thêm người</button></form>
 </section>
+</div>
+<aside><h2 id="pickedTitle"></h2><ol id="picked"></ol></aside>
 </div>
 <section id="result" hidden>
   <h2 id="dateTitle"></h2>
@@ -155,7 +166,9 @@ function render(){
   $('count').textContent=`${count} người chơi`;
   $('total').textContent=`${count} người chơi`;
   $('done').disabled=!count;
-  const players=[...members.filter(m=>day.p.includes(m.id)).map(m=>['p'+m.id,m.n]),...day.g.map(n=>['g'+n,n+' (khách)'])];
+  const players=[...members.filter(m=>day.p.includes(m.id)).map(m=>['p'+m.id,m.n]),...day.g.map(n=>['g'+n,n+' *'])];
+  $('pickedTitle').textContent=`Đã chọn (${count})`;
+  $('picked').replaceChildren(...players.map(([,n])=>Object.assign(document.createElement('li'),{textContent:n})));
   const paid=day.paid||[], done=players.filter(([k])=>paid.includes(k)).length;
   $('paid').textContent=`Đã trả ${done}/${count}, còn thiếu ${vnd((count-done)*each)}`;
   $('rows').replaceChildren(...players.map(([k,n],i)=>{
