@@ -101,6 +101,11 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 #shotSend{background:var(--ball);border:0;font-weight:700}
 #close,#shotSend{background:var(--blue);color:#fff;border:1px solid #fff;font-weight:700}
 #shotClose{background:#fff;color:var(--blue);border:2px solid var(--blue);font-weight:700}
+.auto{display:flex;align-items:center;gap:8px;min-height:42px;font-weight:600;cursor:pointer}
+.auto input{width:20px;height:20px;flex:none;accent-color:var(--blue)}
+.billDay{border-top:1px solid var(--line);margin-top:10px}
+.daySum{font-size:14px;font-weight:700;color:var(--blue)}
+.who{font-size:13px;margin:4px 0 8px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -152,6 +157,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
   <div id="members"></div>
   </div>
   <div id="tabBills" hidden>
+  <label class="auto"><input type="checkbox" id="auto"> Tự xóa ảnh bill sau 15 ngày</label>
   <div id="billDays"></div>
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
@@ -307,6 +313,7 @@ $('billFile').onchange=async e=>{
   try{
     const added=[];for(const f of files)added.push(await shrink(f));
     await bills(day,l=>[...l,...added]);await showPhotos();
+    if(autoOn()&&day<cutoff())$('billMsg').textContent='Ngày này đã quá 15 ngày: ảnh sẽ tự xóa khi mở lại ứng dụng.';
   }catch(err){$('billMsg').textContent='Không lưu được ảnh này.'}
 };
 let shotFile;
@@ -338,7 +345,13 @@ async function showAllBills(){
       const group=document.createElement('div'),title=document.createElement('h3'),list=document.createElement('div');
       title.textContent=`${new Date(day+'T00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})} (${lists[i].length} ảnh)`;
       list.className='thumbs';list.append(...lists[i].map(src=>thumb(day,src,showAllBills,'billAdminMsg')));
-      group.append(title,list);return group;
+      const info=db[day]||{p:[],g:[],m:0};
+      const names=[...members.filter(m=>info.p.includes(m.id)).map(m=>m.n),...info.g.map(n=>n+' *')];
+      const sum=document.createElement('div'),who=document.createElement('p');
+      sum.className='daySum';
+      sum.textContent=names.length?`${names.length} người · Tổng ${vnd(info.m)} · Mỗi người ${vnd(Math.ceil(info.m/names.length/1000)*1000)}`:'Chưa có dữ liệu điểm danh';
+      who.className='who';who.textContent=names.join(', ');
+      group.className='billDay';group.append(title,sum,who,list);return group;
     }).reverse());
     if(!days.length)$('billAdminMsg').textContent='Chưa có ảnh bill nào.';
     $('wipe').disabled=!days.length;
@@ -351,6 +364,27 @@ function tab(bill){
 }
 $('tab1').onclick=()=>tab(false);
 $('tab2').onclick=()=>tab(true);
+const AKEY=KEY+'-auto';
+let autoWarned=false;
+function autoOn(){try{return localStorage.getItem(AKEY)==='1'}catch(e){return false}}
+function cutoff(){const d=new Date();d.setDate(d.getDate()-15);return iso(d)}
+async function oldDays(){
+  const d=await idb;
+  return new Promise((ok,no)=>{const r=d.transaction('bills').objectStore('bills').getAllKeys();r.onsuccess=()=>ok(r.result.filter(k=>k<cutoff()));r.onerror=()=>no(r.error)});
+}
+async function purge(){for(const day of await oldDays())await bills(day,()=>[])}
+$('auto').checked=autoOn();
+if(autoOn())purge().catch(()=>{});
+$('auto').onchange=async e=>{
+  const box=e.target;
+  try{
+    if(box.checked){
+      const n=(await oldDays()).length;
+      if(n&&!autoWarned){autoWarned=true;box.checked=false;$('billAdminMsg').textContent=`Sẽ xóa ngay ảnh của ${n} ngày chơi đã quá 15 ngày. Tick lần nữa để đồng ý.`;return}
+      localStorage.setItem(AKEY,'1');await purge();await showAllBills();
+    }else{localStorage.removeItem(AKEY);$('billAdminMsg').textContent=''}
+  }catch(err){box.checked=autoOn();$('billAdminMsg').textContent='Chưa đổi được cài đặt.'}
+};
 let shot;
 $('cam').onclick=async()=>{
   const {label,money,each,players,paid}=shot;
