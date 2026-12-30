@@ -106,6 +106,9 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 .billDay{border-top:1px solid var(--line);margin-top:10px}
 .daySum{font-size:14px;font-weight:700;color:var(--blue)}
 .who{font-size:13px;margin:4px 0 8px;line-height:1.45}
+.danger{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+#wipeAll{width:100%;color:#b00020;border-color:#b00020;font-weight:700}
+#wipeMsg{font-size:13px;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -161,6 +164,10 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
   <div id="billDays"></div>
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
+  </div>
+  <div class="danger">
+    <button type="button" id="wipeAll">Xóa toàn bộ dữ liệu</button>
+    <p id="wipeMsg" role="status">Xóa điểm danh, số tiền, thanh toán và ảnh bill của mọi ngày. Danh sách thành viên được giữ lại.</p>
   </div>
 </section>
 </main>
@@ -434,6 +441,19 @@ $('wipe').onclick=async e=>{
     $('billList').replaceChildren();await showAllBills();$('billAdminMsg').textContent='Đã xóa tất cả ảnh bill.';
     delete b.dataset.ok;b.textContent='🗑 Xóa tất cả ảnh bill';
   }catch(err){$('billAdminMsg').textContent='Chưa xóa được ảnh.'}
+};
+$('wipeAll').onclick=async e=>{
+  const b=e.target;
+  if(!b.dataset.ok){
+    b.dataset.ok=1;b.textContent='Bấm lần nữa để xóa vĩnh viễn';
+    setTimeout(()=>{delete b.dataset.ok;b.textContent='Xóa toàn bộ dữ liệu'},4000);return;
+  }
+  try{
+    const d=await idb;
+    await new Promise((ok,no)=>{const t=d.transaction('bills','readwrite');t.objectStore('bills').clear();t.oncomplete=ok;t.onerror=t.onabort=no});
+    localStorage.removeItem(KEY);
+    location.reload();
+  }catch(err){$('wipeMsg').textContent='Chưa xóa được dữ liệu.'}
 };
 $('shotClose').onclick=()=>$('shot').hidden=true;
 render();
