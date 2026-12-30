@@ -88,11 +88,24 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 #wipe{margin-top:16px;width:100%;color:#b00020;border-color:#b00020}
 .tools{justify-content:flex-end}
 #cam,#back{width:100%;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+#billDays h3{font-size:14px;margin:12px 0 6px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumbs div,#billList div{display:flex;flex-direction:column;gap:4px;width:88px}
+.thumbs img,#billList img{width:88px;height:88px;object-fit:cover;border-radius:8px;cursor:pointer}
+.thumbs button{min-height:30px;padding:2px;font-size:12px}
+.shotBar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;background:var(--ink);padding:4px 0}
+.shotBar button{min-width:120px}
+#shotSend{background:var(--ball);border:0;font-weight:700}
+#close,#shotSend{background:var(--blue);color:#fff;border:1px solid #fff;font-weight:700}
+#shotClose{background:#fff;color:var(--blue);border:2px solid var(--blue);font-weight:700}
 </style>
 </head>
 <body>
 <header><span></span><div class="brand"><img src="logo.png" alt=""><h1>Social Pikachu</h1></div><div class="tools"><button type="button" id="gear" aria-label="Quản trị thành viên">⚙</button></div></header>
-<div id="shot" hidden><button type="button" id="shotClose">Đóng</button><p>Nhấn giữ vào ảnh để lưu</p><img id="shotImg" alt="Ảnh bill"></div>
+<div id="shot" hidden><div class="shotBar"><button type="button" id="shotClose">Đóng</button><button type="button" id="shotSend">Gửi / Lưu</button></div><p id="shotHint"></p><img id="shotImg" alt="Ảnh bill"></div>
 <main>
 <section>
   <button id="pick" type="button" aria-expanded="false"></button>
@@ -131,12 +144,18 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 </section>
 <section id="admin" hidden>
   <button type="button" id="close">‹ Quay lại điểm danh</button>
-  <h2>Quản trị danh sách cố định</h2>
+  <div class="tabs"><button type="button" id="tab1" aria-pressed="true">Danh sách cố định</button><button type="button" id="tab2" aria-pressed="false">Ảnh bill</button></div>
+  <div id="tabMembers">
   <form class="row" id="addMember"><input id="member" placeholder="Tên thành viên mới" aria-label="Tên thành viên mới" maxlength="30" required><button class="primary">Thêm</button></form>
   <p id="adminMsg" role="status"></p>
   <input id="adminSearch" type="search" placeholder="🔍 Tìm tên" aria-label="Tìm thành viên" autocomplete="off">
   <div id="members"></div>
-  <button type="button" id="wipe">🗑 Xóa toàn bộ dữ liệu</button>
+  </div>
+  <div id="tabBills" hidden>
+  <div id="billDays"></div>
+  <p id="billAdminMsg" role="status"></p>
+  <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
+  </div>
 </section>
 </main>
 <footer><div><span id="count"></span><button type="button" id="done">Hoàn tất</button></div></footer>
@@ -249,7 +268,7 @@ $('none').onclick=e=>{
 };
 $('add').onsubmit=e=>{e.preventDefault();const n=$('guest').value.trim();if(!n)return;const d=get();if(d.g.includes(n)){$('guest').select();return}d.g.push(n);$('guest').value='';save(d)};
 $('money').oninput=e=>{const d=get();d.m=Number(e.target.value.replace(/\D/g,'').slice(0,11));e.target.value=d.m?d.m.toLocaleString('vi-VN'):'';save(d)};
-$('gear').onclick=()=>{openCal(false);admin(true)};
+$('gear').onclick=()=>{tab(false);openCal(false);admin(true)};
 $('close').onclick=()=>admin(false);
 $('addMember').onsubmit=e=>{
   e.preventDefault();const n=$('member').value.trim();if(!n)return;
@@ -279,15 +298,7 @@ async function showPhotos(){
   const day=sel;$('billList').replaceChildren();$('billMsg').textContent='';
   try{
     const list=await bills(day);if(day!==sel)return;
-    $('billList').replaceChildren(...list.map(src=>{
-      const box=document.createElement('div'),img=new Image();
-      img.src=src;img.alt='Ảnh bill đính kèm';img.onclick=()=>{$('shotImg').src=src;$('shot').hidden=false};
-      const del=btn('Xóa',null,async()=>{
-        if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Xóa ảnh?';return}
-        try{await bills(day,l=>l.filter(x=>x!==src));showPhotos()}catch(e){$('billMsg').textContent='Không xóa được ảnh.'}
-      });
-      box.append(img,del);return box;
-    }));
+    $('billList').replaceChildren(...list.map(src=>thumb(day,src,showPhotos,'billMsg')));
   }catch(e){$('billMsg').textContent='Máy này không lưu được ảnh.'}
 }
 $('billFile').onchange=async e=>{
@@ -298,6 +309,48 @@ $('billFile').onchange=async e=>{
     await bills(day,l=>[...l,...added]);await showPhotos();
   }catch(err){$('billMsg').textContent='Không lưu được ảnh này.'}
 };
+let shotFile;
+function openShot(src,send){$('shotImg').src=src;$('shotSend').hidden=!send;$('shotHint').textContent='Nhấn giữ vào ảnh để lưu';$('shot').hidden=false;$('shot').scrollTop=0}
+$('shotSend').onclick=async()=>{
+  try{
+    if(navigator.canShare?.({files:[shotFile]})){await navigator.share({files:[shotFile]});return}
+  }catch(e){if(e.name==='AbortError')return}
+  $('shotHint').textContent='Máy không mở được bảng chia sẻ. Nhấn giữ vào ảnh để lưu rồi gửi.';
+};
+function thumb(day,src,after,msg){
+  const box=document.createElement('div'),img=new Image();
+  img.src=src;img.alt='Ảnh bill đính kèm';img.onclick=()=>openShot(src,false);
+  const del=btn('Xóa',null,async()=>{
+    if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Xóa ảnh?';return}
+    try{await bills(day,l=>l.filter(x=>x!==src));after()}catch(e){$(msg).textContent='Không xóa được ảnh.'}
+  });
+  box.append(img,del);return box;
+}
+async function showAllBills(){
+  $('billAdminMsg').textContent='';
+  try{
+    const d=await idb;
+    const [days,lists]=await new Promise((ok,no)=>{
+      const t=d.transaction('bills'),s=t.objectStore('bills'),k=s.getAllKeys(),v=s.getAll();
+      t.oncomplete=()=>ok([k.result,v.result]);t.onerror=t.onabort=()=>no(t.error);
+    });
+    $('billDays').replaceChildren(...days.map((day,i)=>{
+      const group=document.createElement('div'),title=document.createElement('h3'),list=document.createElement('div');
+      title.textContent=`${new Date(day+'T00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'})} (${lists[i].length} ảnh)`;
+      list.className='thumbs';list.append(...lists[i].map(src=>thumb(day,src,showAllBills,'billAdminMsg')));
+      group.append(title,list);return group;
+    }).reverse());
+    if(!days.length)$('billAdminMsg').textContent='Chưa có ảnh bill nào.';
+    $('wipe').disabled=!days.length;
+  }catch(e){$('billAdminMsg').textContent='Không đọc được ảnh bill.'}
+}
+function tab(bill){
+  $('tabMembers').hidden=bill;$('tabBills').hidden=!bill;
+  $('tab1').setAttribute('aria-pressed',!bill);$('tab2').setAttribute('aria-pressed',bill);
+  if(bill)showAllBills();
+}
+$('tab1').onclick=()=>tab(false);
+$('tab2').onclick=()=>tab(true);
 let shot;
 $('cam').onclick=async()=>{
   const {label,money,each,players,paid}=shot;
@@ -328,23 +381,20 @@ $('cam').onclick=async()=>{
   const url=c.toDataURL('image/png');
   const bytes=Uint8Array.from(atob(url.split(',')[1]),ch=>ch.charCodeAt(0));
   const file=new File([bytes],`social-pikachu-${sel}.png`,{type:'image/png'});
-  try{
-    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}
-  }catch(e){if(e.name==='AbortError')return}
-  $('shotImg').src=url;$('shot').hidden=false;
+  shotFile=file;openShot(url,true);
 };
 $('wipe').onclick=async e=>{
   const b=e.target;
   if(!b.dataset.ok){
-    b.dataset.ok=1;b.textContent='Bấm lần nữa để xóa vĩnh viễn';
-    setTimeout(()=>{delete b.dataset.ok;b.textContent='🗑 Xóa toàn bộ dữ liệu'},4000);return;
+    b.dataset.ok=1;b.textContent='Bấm lần nữa để xóa mọi ảnh';
+    setTimeout(()=>{delete b.dataset.ok;b.textContent='🗑 Xóa tất cả ảnh bill'},4000);return;
   }
   try{
     const d=await idb;
     await new Promise((ok,no)=>{const t=d.transaction('bills','readwrite');t.objectStore('bills').clear();t.oncomplete=ok;t.onerror=t.onabort=no});
-    localStorage.removeItem(KEY);localStorage.removeItem(MKEY);
-    location.reload();
-  }catch(err){$('adminMsg').textContent='Chưa xóa được dữ liệu.'}
+    $('billList').replaceChildren();await showAllBills();$('billAdminMsg').textContent='Đã xóa tất cả ảnh bill.';
+    delete b.dataset.ok;b.textContent='🗑 Xóa tất cả ảnh bill';
+  }catch(err){$('billAdminMsg').textContent='Chưa xóa được ảnh.'}
 };
 $('shotClose').onclick=()=>$('shot').hidden=true;
 render();
