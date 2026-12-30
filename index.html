@@ -172,6 +172,10 @@ const MKEY=KEY+'-members';
 let members=NAMES.map((n,id)=>({id,n}));
 try{members=JSON.parse(localStorage.getItem(MKEY))||members}catch(e){}
 members.forEach(m=>{if(m.id===22&&m.n==='Công')m.off=true});
+try{if(!localStorage.getItem(MKEY+'-dung')){
+  if(!members.some(m=>m.n==='Dũng'))members.push({id:Math.max(-1,...members.map(m=>m.id))+1,n:'Dũng'});
+  localStorage.setItem(MKEY,JSON.stringify(members));localStorage.setItem(MKEY+'-dung','1');
+}}catch(e){}
 const nameOf=id=>members.find(m=>m.id===id)?.n||'?';
 let db={};
 try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
@@ -404,8 +408,9 @@ $('cam').onclick=async()=>{
   text(`Mỗi người: ${vnd(each)}`,375,210,34,'#3762ac','bold','center');
   players.forEach(([k,n],i)=>{
     const left=i<half?30:390,y=270+(i%half)*46,done=paid.includes(k);
-    text(done?'✓':'☐',left,y,26,done?'#1a7f37':'#8592ab');
-    text(n,left+36,y,24,'#14284d','','left',220);
+    text(`${i+1}.`,left,y,22,'#3762ac','bold');
+    text(n,left+40,y,24,'#14284d','','left',210);
+    if(done)text('✓',left+338,y,22,'#1a7f37','bold');
     text((each/1000).toLocaleString('vi-VN')+'k',left+330,y,24,'#14284d','bold','right');
   });
   if(!players.length)text('Chưa chọn người chơi',375,270,24,'#8592ab','','center');
