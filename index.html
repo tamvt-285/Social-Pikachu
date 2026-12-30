@@ -152,7 +152,7 @@ function render(){
   const label=new Date(sel+'T00:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
   $('pick').textContent='📅 '+label+' ▾';
   $('dateTitle').textContent='Chi tiết '+label;
-  $('fixed').replaceChildren(...members.filter(m=>!m.off||day.p.includes(m.id)).map((m,i)=>btn(m.n,day.p.includes(m.id),()=>{
+  $('fixed').replaceChildren(...members.filter(m=>!m.off||day.p.includes(m.id)).sort((x,y)=>day.p.includes(y.id)-day.p.includes(x.id)).map((m,i)=>btn(m.n,day.p.includes(m.id),()=>{
     if(day.p.includes(m.id)){day.p=day.p.filter(x=>x!==m.id);unpay(day,'p'+m.id)}else day.p.push(m.id);
     save(day);
   })));
