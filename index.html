@@ -110,6 +110,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 #wipeAll{width:100%;color:#b00020;border-color:#b00020;font-weight:700}
 #wipeMsg{font-size:13px;margin:6px 0 0}
 #ask:not(:empty){margin:8px 0;padding:10px;border-radius:10px;background:#fff6c2;font-weight:600}
+#ask img{display:block;width:100%;margin-top:8px;border-radius:8px;cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -167,7 +168,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
   </div>
-  <p style="font-size:12px;text-align:center">Phiên bản 25</p>
+  <p style="font-size:12px;text-align:center">Phiên bản 26</p>
   <div class="danger">
     <button type="button" id="wipeAll">Xóa toàn bộ dữ liệu</button>
     <p id="wipeMsg" role="status">Xóa điểm danh, số tiền, thanh toán và ảnh bill của mọi ngày. Danh sách thành viên được giữ lại.</p>
@@ -383,12 +384,14 @@ async function readLargest(src){
   }finally{await worker.terminate()}
 }
 const limit=p=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(new Error('quá 90 giây')),90000))]);
-function ask(day,value){
+function ask(day,value,src){
   const box=$('ask'),text=document.createElement('span'),row=document.createElement('div'),now=(db[day]||{}).m;
   text.textContent=`Phát hiện ${vnd(value)}, dùng số này?`+(now&&now!==value?` (đang nhập ${vnd(now)})`:'');
   const yes=btn('Dùng số này',null,()=>{box.replaceChildren();if(day!==sel)return;const d=get();d.m=value;save(d)});
   yes.className='primary';row.className='row';row.append(yes,btn('Bỏ qua',null,()=>box.replaceChildren()));
-  box.replaceChildren(text,row);
+  const img=new Image();img.src=src;img.alt='Ảnh bill để đối chiếu, bấm để phóng to';
+  img.onclick=()=>openShot(src,false);
+  box.replaceChildren(text,img,row);
 }
 async function detect(day,images){
   const box=$('ask');box.textContent='Đang đọc số tiền trên bill…';
@@ -396,7 +399,7 @@ async function detect(day,images){
     for(const src of images){
       const value=await limit(readTotal(src))||await limit(readLargest(src));
       if(day!==sel)return;
-      if(value){ask(day,value);return}
+      if(value){ask(day,value,src);return}
     }
     box.textContent='Không đọc được tổng tiền, bạn nhập tay nhé.';
   }catch(e){if(day===sel)box.textContent=`Chưa đọc được bill (${e?.message||e||'không tải được bộ đọc chữ'}). Kiểm tra mạng rồi bấm Đọc tiền lại.`}
