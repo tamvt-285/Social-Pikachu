@@ -167,6 +167,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
   </div>
+  <p style="font-size:12px;text-align:center">Phiên bản 25</p>
   <div class="danger">
     <button type="button" id="wipeAll">Xóa toàn bộ dữ liệu</button>
     <p id="wipeMsg" role="status">Xóa điểm danh, số tiền, thanh toán và ảnh bill của mọi ngày. Danh sách thành viên được giữ lại.</p>
@@ -318,7 +319,9 @@ async function showPhotos(){
   const day=sel;$('billList').replaceChildren();$('billMsg').textContent='';
   try{
     const list=await bills(day);if(day!==sel)return;
-    $('billList').replaceChildren(...list.map(src=>thumb(day,src,showPhotos,'billMsg')));
+    $('billList').replaceChildren(...list.map(src=>{
+      const box=thumb(day,src,showPhotos,'billMsg');box.append(btn('Đọc tiền',null,()=>detect(day,[src])));return box;
+    }));
   }catch(e){$('billMsg').textContent='Máy này không lưu được ảnh.'}
 }
 const OCR='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -366,6 +369,20 @@ async function readTotal(src){
     return found?Number(found[0].replace(/\D/g,'')):0;
   }finally{await worker.terminate()}
 }
+// backup for skewed or tinted photos: read the whole bill, the total is its largest amount
+async function readLargest(src){
+  const img=new Image();img.src=src;await img.decode();
+  const k=Math.min(3,1800/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+  const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);
+  await loadOcr();
+  const worker=await Tesseract.createWorker('eng');
+  try{
+    const {data:{text}}=await worker.recognize(c);
+    const all=(text.match(/\d{1,3}([.,] ?\d{3})+/g)||[]).map(t=>Number(t.replace(/\D/g,''))).filter(n=>n<1e8);
+    return all.length?Math.max(...all):0;
+  }finally{await worker.terminate()}
+}
+const limit=p=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(new Error('quá 90 giây')),90000))]);
 function ask(day,value){
   const box=$('ask'),text=document.createElement('span'),row=document.createElement('div'),now=(db[day]||{}).m;
   text.textContent=`Phát hiện ${vnd(value)}, dùng số này?`+(now&&now!==value?` (đang nhập ${vnd(now)})`:'');
@@ -377,12 +394,12 @@ async function detect(day,images){
   const box=$('ask');box.textContent='Đang đọc số tiền trên bill…';
   try{
     for(const src of images){
-      const value=await readTotal(src);
+      const value=await limit(readTotal(src))||await limit(readLargest(src));
       if(day!==sel)return;
       if(value){ask(day,value);return}
     }
     box.textContent='Không đọc được tổng tiền, bạn nhập tay nhé.';
-  }catch(e){if(day===sel)box.textContent='Chưa tải được bộ đọc chữ. Kiểm tra mạng rồi đính kèm lại, hoặc nhập tay.'}
+  }catch(e){if(day===sel)box.textContent=`Chưa đọc được bill (${e?.message||e||'không tải được bộ đọc chữ'}). Kiểm tra mạng rồi bấm Đọc tiền lại.`}
 }
 $('billFile').onchange=async e=>{
   const day=sel,files=[...e.target.files];e.target.value='';
