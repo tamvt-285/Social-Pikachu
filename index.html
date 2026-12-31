@@ -139,6 +139,30 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
 .sex button{min-height:34px;padding:4px;font-size:14px}
 #matchSearch{display:block;margin:4px 0 14px}
 #picker .people{gap:8px}
+.gi{display:inline-block;width:.9em;height:1.05em;margin-right:5px;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.gi.m{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2028%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%275%27%20r%3D%274.5%27/%3E%3Cpath%20d%3D%27M5%2011h14v10h-3v7h-3v-7h-2v7H8v-7H5z%27/%3E%3C/svg%3E")}
+.gi.f{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2028%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%275%27%20r%3D%274.5%27/%3E%3Cpath%20d%3D%27M8.5%2011h7L21%2022h-5v6h-3v-6h-2v6H8v-6H3z%27/%3E%3C/svg%3E")}
+#picker .mode button{font-size:14px}
+#mode,#rrSize{display:block;width:100%;min-height:42px;margin-bottom:8px}
+#rrBox table{font-size:14px}
+#rrBox h2{margin-top:10px}
+#rrBox .game button{margin-top:4px}
+#rrStop{width:100%;margin-top:10px;color:#b00020;border-color:#b00020}
+:root[data-icon=symbol] .gi.m{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%273%27%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2715%27%20r%3D%276%27/%3E%3Cpath%20d%3D%27M13.5%2010.5L21%203M14%203h7v7%27/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-icon=symbol] .gi.f{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%273%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%276%27/%3E%3Cpath%20d%3D%27M12%2014v9M7%2019h10%27/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-icon=face] .gi.m{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%279%27%20r%3D%276%27/%3E%3Cpath%20d%3D%27M2%2023c1-10%2019-10%2020%200z%27/%3E%3C/svg%3E")}
+:root[data-icon=face] .gi.f{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%201C5%201%205%208%205%2011s-1%205-3%206c3%202%206%201%207%200h6c1%201%204%202%207%200-2-1-3-3-3-6S19%201%2012%201zM4%2023c1-8%2015-8%2016%200z%27/%3E%3C/svg%3E")}
+#iconStyle{display:block;width:100%;min-height:42px}
+.grid-t{width:100%;border-collapse:collapse;font-size:13px;margin:0}
+.grid-t th,.grid-t td,.grid-t th:last-child,.grid-t td:last-child{border:1px solid var(--line);padding:6px 4px;text-align:center;white-space:normal;vertical-align:middle}
+.grid-t th{background:var(--blue);color:#fff}
+.grid-t tbody tr:nth-child(even){background:var(--bg)}
+.grid-t button{min-height:34px;padding:4px 10px}
+#match section,#match{padding-left:10px;padding-right:10px}
+.game b{display:block;width:max-content;background:var(--blue);color:#fff;font-size:12px;border-radius:6px;padding:1px 8px;margin:3px 0}
+#histFmt{display:block;width:100%;min-height:42px;margin:4px 0 8px}
+#rrBox .row button{min-height:52px;flex:1}
+#teams{max-height:4.5em;overflow:auto}
 </style>
 </head>
 <body>
@@ -186,13 +210,17 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
 <section id="match" hidden>
   <div class="bar"><h2>Xếp đội</h2><button type="button" id="histBtn" aria-expanded="false">Lịch sử trận đấu</button></div>
   <div id="histBox" hidden>
+    <select id="histFmt" aria-label="Lọc theo thể thức"></select>
     <div id="histList"></div>
     <button type="button" id="histClear">Xóa lịch sử trận đấu</button>
   </div>
   <div id="picker">
     <a class="board-link" id="resume" href="tournament.html" hidden>Tiếp tục trận đang chơi</a>
-    <div class="mode"><button type="button" id="single">Đơn</button><button type="button" id="double">Đôi</button><button type="button" id="mix">Đôi nam nữ</button></div>
-    <div class="mode sex"><button type="button" data-sex="">Tất cả</button><button type="button" data-sex="m">Nam 👨</button><button type="button" data-sex="f">Nữ 👩</button></div>
+    <label for="mode">Thể thức</label>
+    <select id="mode"><option value="s">Đánh đơn</option><option value="d">Đánh đôi</option><option value="w">Đôi nữ</option><option value="m">Đôi nam</option><option value="x">Đôi nam nữ</option><option value="rr">Round robin (vòng tròn)</option><option value="k">King of the Court (vua sân)</option><option value="mlp">MLP (đồng đội 2 nam 2 nữ)</option></select>
+    <select id="rrSize" aria-label="Số người mỗi đội"><option value="1">Mỗi đội 1 người</option><option value="2" selected>Mỗi đội 2 người</option></select>
+    <div id="rrBox"></div>
+    <div class="mode sex"><button type="button" data-sex="">Tất cả</button><button type="button" data-sex="m"><i class="gi m"></i>Nam</button><button type="button" data-sex="f"><i class="gi f"></i>Nữ</button></div>
     <input id="matchSearch" type="search" placeholder="🔍 Tìm tên" aria-label="Tìm người thi đấu" autocomplete="off">
     <div class="people" id="pool"></div>
     <div id="matchBar">
@@ -216,7 +244,10 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
   </div>
-  <p style="font-size:12px;text-align:center">Phiên bản 34</p>
+  <p style="font-size:12px;text-align:center">Phiên bản 42</p>
+  <label for="iconStyle">Kiểu icon nam / nữ</label>
+  <select id="iconStyle"><option value="person">Hình người</option><option value="symbol">Ký hiệu ♂ ♀</option><option value="face">Khuôn mặt tóc ngắn / tóc dài</option></select>
+  <p><i class="gi m"></i>Nam &nbsp; <i class="gi f"></i>Nữ</p>
   <div class="danger">
     <button type="button" id="wipeAll">Xóa toàn bộ dữ liệu</button>
     <p id="wipeMsg" role="status">Xóa điểm danh, số tiền, thanh toán và ảnh bill của mọi ngày. Danh sách thành viên được giữ lại.</p>
@@ -309,7 +340,7 @@ function render(){
   }));
   $('members').replaceChildren(...members.filter(m=>!m.off&&norm(m.n).includes(norm($('adminSearch').value.trim()))).map((m,i)=>{
     const row=document.createElement('div'),name=document.createElement('span');
-    name.textContent=m.n+(m.f?' 👩':' 👨');
+    name.textContent=m.n;name.prepend(gi(m.f));
     const del=btn('Xóa',null,()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Xác nhận xóa';return}m.off=true;saveMembers()});
     const edit=btn('Sửa',null,()=>{
       const form=document.createElement('form'),input=document.createElement('input'),ok=document.createElement('button');
@@ -611,48 +642,213 @@ const female=n=>!!members.find(m=>!m.off&&m.n===n)?.f;
 let mixed=false, sex='';
 const ORDER=[[1,false],[1,true],[2,false],[2,true]];
 const turn=()=>ORDER.find(([t,f])=>!side(t).some(x=>female(x)===f));
+const isRR=()=>['rr','k','mlp'].includes($('mode').value);
+const isMLP=()=>$('mode').value==='mlp';
+const rkey=()=>isMLP()?'social-pikachu-mlp':$('mode').value==='k'?'social-pikachu-king':'social-pikachu-rr';
+const teamCount=()=>Math.max(0,...Object.values(team));
 function slot(n){
+  if(isMLP())return [1,2].find(t=>side(t).filter(x=>female(x)===female(n)).length<2)||0;
+  if(isRR()){for(let t=1;;t++)if(side(t).length<size)return t}
   if(!mixed)return side(1).length<size?1:side(2).length<size?2:0;
   const next=turn();return next&&next[1]===female(n)?next[0]:0;
 }
-const mark=f=>f?'👩 ':'👨 ';
+const IKEY='social-pikachu-icon';
+try{document.documentElement.dataset.icon=localStorage.getItem(IKEY)||'person'}catch(e){}
+const gi=f=>Object.assign(document.createElement('i'),{className:'gi '+(f?'f':'m')});
+let only='';
 function renderMatch(){
-  sure=false;$('go').textContent='Thi đấu';
-  const next=mixed&&turn();document.querySelector('.sex').hidden=mixed;
+  sure=false;
+  const rr=isRR(), saved=rr&&stored(rkey()), next=mixed&&turn();
+  $('go').textContent=!rr?'Thi đấu':isMLP()?'Bắt đầu MLP':$('mode').value==='k'?'Bắt đầu vua sân':'Tạo lịch đấu';
+  $('rrSize').hidden=!rr||isMLP()||!!saved;$('rrBox').hidden=!saved;
+  $('matchSearch').hidden=$('pool').hidden=$('matchBar').hidden=!!saved;
+  document.querySelector('.sex').hidden=mixed||!!only||!!saved;
+  if(saved){(isMLP()?renderMLP:$('mode').value==='k'?renderKing:renderRR)(saved);return}
   const q=norm($('matchSearch').value.trim());
-  const list=members.filter(m=>!m.off&&norm(m.n).includes(q)&&(team[m.n]||(mixed?next&&next[1]===!!m.f:!sex||(sex==='f')===!!m.f))).map(m=>m.n).sort((a,b)=>!!team[b]-!!team[a]);
-  $('pool').replaceChildren(...list.map(n=>btn(mark(female(n))+n+(team[n]?` · Đội ${team[n]}`:''),!!team[n],()=>{
+  const list=members.filter(m=>!m.off&&norm(m.n).includes(q)&&(team[m.n]||(only?(only==='f')===!!m.f:mixed?next&&next[1]===!!m.f:!sex||(sex==='f')===!!m.f))).map(m=>m.n).sort((a,b)=>!!team[b]-!!team[a]);
+  $('pool').replaceChildren(...list.map(n=>btn(n+(team[n]?` · Đội ${team[n]}`:''),!!team[n],()=>{
     if(team[n])delete team[n];
     else{const t=slot(n);if(!t){$('teams').textContent=mixed?'Mỗi đội cần 1 nam và 1 nữ. Bỏ bớt người đã chọn để đổi.':'Hai đội đã đủ người. Bấm vào người đã chọn để bỏ.';return}team[n]=t}
     $('matchSearch').value='';renderMatch();
   })));
-  $('teams').textContent=`Đội 1: ${side(1).join(' / ')||'…'}  |  Đội 2: ${side(2).join(' / ')||'…'}`;
-  const full=side(1).length===size&&side(2).length===size;
-  if(next)$('teams').textContent+=` — Chọn ${next[1]?'Nữ 👩':'Nam 👨'} cho Đội ${next[0]}`;
+  list.forEach((n,i)=>$('pool').children[i].prepend(gi(female(n))));
+  let full;
+  if(isMLP()){
+    full=side(1).length===4&&side(2).length===4;
+    $('teams').textContent=[1,2].map(t=>`Đội ${t}: ${side(t).join(', ')||'…'} (${side(t).filter(x=>!female(x)).length} nam, ${side(t).filter(female).length} nữ)`).join(' | ');
+  }else if(rr){
+    const count=teamCount(), complete=Array.from({length:count},(_,i)=>side(i+1).length===size).every(Boolean);
+    full=count>=3&&complete;
+    $('teams').textContent=`${count} đội. `+(!complete?'Còn đội chưa đủ người.':count<3?'Cần ít nhất 3 đội.':'Chọn thêm đội hoặc bắt đầu.');
+  }else{
+    $('teams').textContent=`Đội 1: ${side(1).join(' / ')||'…'}  |  Đội 2: ${side(2).join(' / ')||'…'}`;
+    if(next)$('teams').textContent+=` — Chọn ${next[1]?'Nữ':'Nam'} cho Đội ${next[0]}`;
+    full=side(1).length===size&&side(2).length===size;
+  }
   $('go').disabled=!full;
-  $('single').setAttribute('aria-pressed',size===1);$('double').setAttribute('aria-pressed',size===2&&!mixed);$('mix').setAttribute('aria-pressed',mixed);
   document.querySelectorAll('[data-sex]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sex===sex));
 }
-const setMode=(s,m)=>{size=s;mixed=m;team={};if(m)sex='';renderMatch()};
+// circle method, so teams get a rest between matches where possible
+function schedule(count){
+  const t=Array.from({length:count},(_,i)=>i);if(count%2)t.push(-1);
+  const out=[];
+  for(let r=0;r<t.length-1;r++){
+    for(let i=0;i<t.length/2;i++){const a=t[i],b=t[t.length-1-i];if(a>=0&&b>=0)out.push([a,b])}
+    t.splice(1,0,t.pop());
+  }
+  return out;
+}
+function grid(head,rows){
+  const t=document.createElement('table');t.className='grid-t';
+  const hr=t.createTHead().insertRow();head.forEach(x=>hr.append(line('th',x)));
+  const body=t.createTBody();
+  rows.forEach(r=>{const tr=body.insertRow();r.forEach(c=>tr.insertCell().append(c))});
+  return t;
+}
+function renderRR(rr){
+  const name=i=>rr.teams[i].join(' / '), games=schedule(rr.teams.length);
+  const rank=rr.teams.map((_,i)=>({i,w:0,l:0,d:0}));
+  for(const [a,b] of games){
+    const r=rr.res[a+'-'+b];if(!r)continue;
+    const win=r.wins[0]>r.wins[1]?a:b, diff=r.games.reduce((s,g)=>s+g[0]-g[1],0);
+    rank[win].w++;rank[win===a?b:a].l++;rank[a].d+=diff;rank[b].d-=diff;
+  }
+  rank.sort((x,y)=>y.w-x.w||y.d-x.d);
+  const table=grid(['Hạng','Đội','Thắng','Thua','Hiệu số'],rank.map((r,k)=>[k+1,name(r.i),r.w,r.l,(r.d>0?'+':'')+r.d]));
+  const list=grid(['#','Đội A','Tỉ số','Đội B'],games.map(([a,b],k)=>{
+    const r=rr.res[a+'-'+b];
+    let score;
+    if(r)score=line('strong',r.games.map(g=>g.join('-')).join(', '));
+    else{score=btn('Đấu',null,()=>openBoard(score,[rr.teams[a],rr.teams[b]],{id:rr.id,key:a+'-'+b}));score.className='primary'}
+    return [k+1,name(a),score,name(b)];
+  }));
+  const done=Object.keys(rr.res).length;
+  const stop=btn(done===games.length?'Giải đã xong. Tạo giải mới':'Hủy giải này',null,()=>{
+    if(!stop.dataset.ok){stop.dataset.ok=1;stop.textContent='Bấm lần nữa để xóa giải';return}
+    try{localStorage.removeItem(rkey())}catch(e){}
+    team={};renderMatch();
+  });
+  stop.id='rrStop';
+  $('rrBox').replaceChildren(line('h2',`Bảng xếp hạng (${done}/${games.length} trận)`),table,line('h2','Lịch thi đấu'),list,stop);
+}
+// the queue is replayed from the results, so undoing a point never leaves it out of step
+function renderKing(k){
+  const name=i=>k.teams[i].join(' / '), wins=k.teams.map(()=>0);
+  let queue=k.teams.map((_,i)=>i), n=0, streak=0;
+  const log=[];
+  for(let r;(r=k.res['k'+n]);n++){
+    const [a,b,...rest]=queue, win=r.wins[0]>r.wins[1]?a:b, lose=win===a?b:a;
+    wins[win]++;streak=win===a&&n?streak+1:1;
+    log.unshift([n+1,name(a),r.games.map(g=>g.join('-')).join(', '),name(b)]);
+    queue=[win,...rest,lose];
+  }
+  const [a,b,...wait]=queue;
+  const play=btn('Đấu trận này',null,()=>openBoard(play,[k.teams[a],k.teams[b]],{id:k.id,key:'k'+n,store:rkey()}));
+  play.className='primary';
+  const court=document.createElement('div');court.className='game';
+  court.append(line('small',n?`Trên sân — Vua sân giữ ${streak} trận liền`:'Trận đầu tiên'),line('strong',`${n?'👑 ':''}${name(a)}  vs  ${name(b)}`),play);
+  const table=grid(['Đội','Thắng'],wins.map((w,i)=>[name(i),w]).sort((x,y)=>y[1]-x[1]));
+  const stop=btn('Kết thúc vua sân',null,()=>{
+    if(!stop.dataset.ok){stop.dataset.ok=1;stop.textContent='Bấm lần nữa để xóa';return}
+    try{localStorage.removeItem(rkey())}catch(e){}
+    team={};renderMatch();
+  });
+  stop.id='rrStop';
+  $('rrBox').replaceChildren(court,line('p',`Chờ: ${wait.map(name).join(' → ')||'không có'}`),line('h2',`Số trận thắng (${n} trận)`),table,...(log.length?[line('h2','Các trận đã đấu'),grid(['#','Đội A','Tỉ số','Đội B'],log)]:[]),stop);
+}
+// MLP: women's, men's and two mixed games; 2-2 goes to the DreamBreaker
+function renderMLP(x){
+  const men=t=>t.filter(n=>!female(n)), women=t=>t.filter(female);
+  const games=[['Đôi nữ',women],['Đôi nam',men],['Nam nữ 1',t=>[men(t)[0],women(t)[0]]],['Nam nữ 2',t=>[men(t)[1],women(t)[1]]]];
+  const score=[0,0];
+  const rows=games.map(([label,pick],i)=>{
+    const pairs=x.teams.map(pick), r=x.res['k'+i];
+    let cell;
+    if(r){score[r.wins[0]>r.wins[1]?0:1]++;cell=line('strong',r.games.map(g=>g.join('-')).join(', '))}
+    else{cell=btn('Đấu',null,()=>openBoard(cell,pairs,{id:x.id,key:'k'+i,store:rkey()}));cell.className='primary'}
+    return [label,pairs[0].join(' / '),cell,pairs[1].join(' / ')];
+  });
+  const parts=[line('h2',`Đội 1  ${score[0]} – ${score[1]}  Đội 2`),grid(['Trận','Đội 1','Tỉ số','Đội 2'],rows)];
+  let winner=score[0]>=3?0:score[1]>=3?1:-1;
+  if(score[0]===2&&score[1]===2){
+    const [a,b]=x.pts.reduce((s,w)=>(s[w]++,s),[0,0]);
+    if(Math.max(a,b)>=21&&Math.abs(a-b)>=2)winner=a>b?0:1;
+    const order=t=>[women(t)[0],men(t)[0],women(t)[1],men(t)[1]], turnNo=Math.floor((a+b)/4)%4;
+    const save=()=>{
+      try{
+        localStorage.setItem(rkey(),JSON.stringify(x));
+        const [p,q]=x.pts.reduce((s,w)=>(s[w]++,s),[0,0]), hist=(stored(HKEY)||[]).filter(r=>r.id!==x.id+1);
+        if(Math.max(p,q)>=21&&Math.abs(p-q)>=2)hist.push({id:x.id+1,fmt:'MLP DreamBreaker',names:['Đội 1','Đội 2'],members:x.teams,games:[[p,q]],wins:p>q?[1,0]:[0,1]});
+        localStorage.setItem(HKEY,JSON.stringify(hist));
+      }catch(e){}
+      renderMatch();
+    };
+    parts.push(line('h2',`DreamBreaker  ${a} – ${b}`));
+    if(winner<0){
+      parts.push(line('p',`Trên sân: ${order(x.teams[0])[turnNo]} vs ${order(x.teams[1])[turnNo]} (đổi người sau mỗi 4 điểm)`));
+      const row=document.createElement('div');row.className='row';
+      [0,1].forEach(t=>{const p=btn(`+1 Đội ${t+1}`,null,()=>{x.pts.push(t);save()});p.className='primary';row.append(p)});
+      parts.push(row);
+    }
+    if(x.pts.length)parts.push(btn('Hoàn tác điểm',null,()=>{x.pts.pop();save()}));
+  }
+  if(winner>=0)parts.push(line('h2',`🏆 Đội ${winner+1} thắng: ${x.teams[winner].join(', ')}`));
+  const stop=btn('Kết thúc MLP',null,()=>{
+    if(!stop.dataset.ok){stop.dataset.ok=1;stop.textContent='Bấm lần nữa để xóa';return}
+    try{localStorage.removeItem(rkey())}catch(e){}
+    team={};renderMatch();
+  });
+  stop.id='rrStop';
+  $('rrBox').replaceChildren(...parts,stop);
+}
+function openBoard(button,teams,rr){
+  try{
+    const s=stored('social-pikachu-score');
+    if(!button.dataset.sure&&s&&s.g&&s.g.winner===null&&(s.g.s[0]||s.g.s[1])){button.dataset.sure=1;button.textContent='Đang có trận dở. Bấm lại để thay';return}
+    localStorage.setItem('social-pikachu-fmt',$('mode').selectedOptions[0].text);
+    localStorage.setItem('social-pikachu-rrm',JSON.stringify(rr));
+    localStorage.setItem('social-pikachu-match',JSON.stringify(teams));
+    location.href='tournament.html';
+  }catch(e){$('teams').textContent='Không mở được bảng điểm trên máy này.'}
+}
+function setMode(v){
+  team={};sex='';delete $('go').dataset.sure;
+  size=v==='mlp'?4:v==='s'?1:v==='rr'||v==='k'?Number($('rrSize').value):2;mixed=v==='x';only=v==='w'?'f':v==='m'?'m':'';
+  try{localStorage.setItem('social-pikachu-mode',v)}catch(e){}
+  renderMatch();
+}
+$('mode').onchange=()=>setMode($('mode').value);
+$('rrSize').onchange=()=>setMode($('mode').value);
 document.querySelectorAll('[data-sex]').forEach(b=>b.onclick=()=>{sex=b.dataset.sex;renderMatch()});
 $('matchSearch').oninput=renderMatch;
+$('iconStyle').value=document.documentElement.dataset.icon||'person';
+$('iconStyle').onchange=e=>{document.documentElement.dataset.icon=e.target.value;try{localStorage.setItem(IKEY,e.target.value)}catch(err){}};
 const HKEY='social-pikachu-history';
 const stored=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const line=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+const fmtOf=r=>r.fmt||((r.members?.[0]?.[1])?'Đánh đôi':'Đánh đơn');
 function renderHistory(){
-  const list=stored(HKEY)||[];
+  const all=stored(HKEY)||[], count={};
+  all.forEach(r=>count[fmtOf(r)]=(count[fmtOf(r)]||0)+1);
+  const chosen=count[$('histFmt').value]?$('histFmt').value:'';
+  $('histFmt').replaceChildren(new Option(`Tất cả thể thức (${all.length})`,''),...Object.keys(count).map(f=>new Option(`${f} (${count[f]})`,f)));
+  $('histFmt').value=chosen;
+  const list=all.filter(r=>!chosen||fmtOf(r)===chosen);
   $('histList').replaceChildren(...[...list].reverse().map(r=>{
     const box=document.createElement('div'),win=r.wins[0]>r.wins[1]?0:1;box.className='game';
     box.append(line('small',new Date(r.id).toLocaleString('vi-VN',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})),
-      line('div',`${r.names[0]}  vs  ${r.names[1]}`),
+      line('b',fmtOf(r)),
+      line('div',[0,1].map(i=>{const who=(r.members?.[i]||[]).filter(Boolean).join(' / ');return who&&who!==r.names[i]?`${r.names[i]} (${who})`:r.names[i]}).join('  vs  ')),
       line('strong',`Tỉ số: ${r.games.map(g=>g.join('-')).join(', ')}`+(r.games.length>1?` (ván ${r.wins.join('-')})`:'')),
       line('div',`🏆 Thắng: ${r.names[win]}`));
+    if(r.ff)box.append(line('div',`⚠️ ${r.names[r.ff.t]} ${r.ff.why}`));
     return box;
   }));
   if(!list.length)$('histList').append(line('p','Chưa có trận nào kết thúc.'));
-  $('histClear').disabled=!list.length;
+  $('histClear').disabled=!all.length;
 }
-function openHistory(o){$('histBox').hidden=!o;$('picker').hidden=o;$('histBtn').textContent=o?'‹ Chọn người':'Lịch sử trận đấu';$('histBtn').setAttribute('aria-expanded',o);if(o)renderHistory()}
+function openHistory(o){$('histBox').hidden=!o;$('picker').hidden=o;$('histBtn').textContent=o?'‹ Quay lại':'Lịch sử trận đấu';$('histBtn').setAttribute('aria-expanded',o);if(o)renderHistory()}
+$('histFmt').onchange=renderHistory;
 $('histBtn').onclick=()=>openHistory($('histBox').hidden);
 $('histClear').onclick=e=>{
   const b=e.target;
@@ -661,22 +857,18 @@ $('histClear').onclick=e=>{
   try{localStorage.removeItem(HKEY)}catch(err){}
   renderHistory();
 };
-$('single').onclick=()=>setMode(1,false);
-$('double').onclick=()=>setMode(2,false);
-$('mix').onclick=()=>setMode(2,true);
 function match(o){
   $('match').hidden=!o;$('choose').hidden=o;$('result').hidden=true;$('pick').closest('section').hidden=o;document.querySelector('footer').hidden=o;
   $(o?'navM':'navA').setAttribute('aria-current','page');$(o?'navA':'navM').removeAttribute('aria-current');scrollTo(0,0);
 }
-$('navM').onclick=e=>{e.preventDefault();openCal(false);admin(false);team={};$('matchSearch').value='';openHistory(false);const s=stored('social-pikachu-score');$('resume').hidden=!(s&&s.g&&!s.m?.over);match(true);renderMatch();history.replaceState(null,'','#thidau')};
+$('navM').onclick=e=>{e.preventDefault();openCal(false);admin(false);team={};$('matchSearch').value='';openHistory(false);const s=stored('social-pikachu-score');$('resume').hidden=!(s&&s.g&&!s.m?.over);match(true);try{$('mode').value=localStorage.getItem('social-pikachu-mode')||'d'}catch(err){}setMode($('mode').value);history.replaceState(null,'','#thidau')};
 $('navA').onclick=e=>{e.preventDefault();openCal(false);admin(false);match(false);history.replaceState(null,'','#diemdanh')};
 $('go').onclick=()=>{
+  if(!isRR())return openBoard($('go'),[side(1),side(2)],null);
   try{
-    const s=JSON.parse(localStorage.getItem('social-pikachu-score'));
-    if(!sure&&s&&s.g&&s.g.winner===null&&(s.g.s[0]||s.g.s[1])){sure=true;$('go').textContent='Đang có trận dở. Bấm lại để thay';return}
-    localStorage.setItem('social-pikachu-match',JSON.stringify([side(1),side(2)]));
-    location.href='tournament.html';
-  }catch(e){$('teams').textContent='Không mở được bảng điểm trên máy này.'}
+    localStorage.setItem(rkey(),JSON.stringify({id:Date.now(),teams:Array.from({length:teamCount()},(_,i)=>side(i+1)),res:{},pts:[]}));
+    team={};renderMatch();scrollTo(0,0);
+  }catch(e){$('teams').textContent='Không lưu được giải đấu trên máy này.'}
 };
 $('shotClose').onclick=()=>$('shot').hidden=true;
 render();
