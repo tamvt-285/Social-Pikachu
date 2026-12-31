@@ -109,6 +109,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
 .danger{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
 #wipeAll{width:100%;color:#b00020;border-color:#b00020;font-weight:700}
 #wipeMsg{font-size:13px;margin:6px 0 0}
+#ask:not(:empty){margin:8px 0;padding:10px;border-radius:10px;background:#fff6c2;font-weight:600}
 </style>
 </head>
 <body>
@@ -143,6 +144,7 @@ header .tools button{position:static;transform:none;min-width:30px;padding:4px;l
   <div class="sum"><span id="total"></span><span>Mỗi người <strong id="each"></strong></span></div>
   <div id="extra"></div>
   <label class="attach">📎 Đính kèm ảnh bill<input type="file" id="billFile" accept="image/*" multiple></label>
+  <div id="ask" role="status"></div>
   <div id="billList"></div>
   <div id="billMsg" role="status"></div>
   <div id="paid"></div>
@@ -312,11 +314,75 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(url)}
 }
 async function showPhotos(){
+  $('ask').replaceChildren();
   const day=sel;$('billList').replaceChildren();$('billMsg').textContent='';
   try{
     const list=await bills(day);if(day!==sel)return;
     $('billList').replaceChildren(...list.map(src=>thumb(day,src,showPhotos,'billMsg')));
   }catch(e){$('billMsg').textContent='Máy này không lưu được ảnh.'}
+}
+const OCR='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function loadOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src=OCR;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+}
+// keeps only the red number at the right of the last yellow row (TỔNG THANH TOÁN)
+async function totalImage(src){
+  const img=new Image();img.src=src;await img.decode();
+  const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,W,H).data;
+  const yellow=i=>d[i]>180&&d[i+1]>170&&d[i+2]<120, red=i=>d[i]>110&&d[i]-d[i+1]>60&&d[i]-d[i+2]>30;
+  const isRow=y=>{let n=0;for(let i=0;i<W;i++)if(yellow((y*W+i)*4))n++;return n>W*.3};
+  let bottom=H-1;while(bottom>=0&&!isRow(bottom))bottom--;
+  let top=bottom;while(top>0&&isRow(top-1))top--;
+  // thick text can split the row, so bridge small gaps
+  for(let y=top-1,gap=0;y>=0&&gap<Math.max(4,H*.03);y--){if(isRow(y)){top=y;gap=0}else gap++}
+  if(bottom<0||bottom-top<6)return null;
+  let right=0;for(let y=top;y<=bottom;y++)for(let i=right;i<W;i++)if(yellow((y*W+i)*4))right=i;
+  const from=Math.floor(right*.72);let x0=W,x1=0,y0=H,y1=0;
+  for(let y=top;y<=bottom;y++)for(let i=from;i<=right;i++)if(red((y*W+i)*4)){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<=x0||y1<=y0)return null;
+  x0=Math.max(0,x0-2);x1=Math.min(W-1,x1+2);y0=Math.max(0,y0-2);y1=Math.min(H-1,y1+2);
+  const w=x1-x0+1,h=y1-y0+1,m=document.createElement('canvas');m.width=w;m.height=h;
+  const mx=m.getContext('2d'),out=mx.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++){
+    const s=((y+y0)*W+i+x0)*4,v=Math.max(0,Math.min(255,(d[s+1]-60)*1.8));
+    out.data.set([v,v,v,255],(y*w+i)*4);
+  }
+  mx.putImageData(out,0,0);
+  const k=64/h,big=document.createElement('canvas');big.width=w*k+60;big.height=124;
+  const bx=big.getContext('2d');bx.fillStyle='#fff';bx.fillRect(0,0,big.width,big.height);bx.drawImage(m,30,30,w*k,64);
+  return big;
+}
+async function readTotal(src){
+  const canvas=await totalImage(src);if(!canvas)return 0;
+  await loadOcr();
+  const worker=await Tesseract.createWorker('eng');
+  try{
+    await worker.setParameters({tessedit_char_whitelist:'0123456789.,đ',tessedit_pageseg_mode:'7'});
+    const {data:{text}}=await worker.recognize(canvas);
+    const found=text.match(/\d{1,3}([., ]{0,2}\d{3})+/);
+    return found?Number(found[0].replace(/\D/g,'')):0;
+  }finally{await worker.terminate()}
+}
+function ask(day,value){
+  const box=$('ask'),text=document.createElement('span'),row=document.createElement('div'),now=(db[day]||{}).m;
+  text.textContent=`Phát hiện ${vnd(value)}, dùng số này?`+(now&&now!==value?` (đang nhập ${vnd(now)})`:'');
+  const yes=btn('Dùng số này',null,()=>{box.replaceChildren();if(day!==sel)return;const d=get();d.m=value;save(d)});
+  yes.className='primary';row.className='row';row.append(yes,btn('Bỏ qua',null,()=>box.replaceChildren()));
+  box.replaceChildren(text,row);
+}
+async function detect(day,images){
+  const box=$('ask');box.textContent='Đang đọc số tiền trên bill…';
+  try{
+    for(const src of images){
+      const value=await readTotal(src);
+      if(day!==sel)return;
+      if(value){ask(day,value);return}
+    }
+    box.textContent='Không đọc được tổng tiền, bạn nhập tay nhé.';
+  }catch(e){if(day===sel)box.textContent='Chưa tải được bộ đọc chữ. Kiểm tra mạng rồi đính kèm lại, hoặc nhập tay.'}
 }
 $('billFile').onchange=async e=>{
   const day=sel,files=[...e.target.files];e.target.value='';
@@ -324,6 +390,7 @@ $('billFile').onchange=async e=>{
   try{
     const added=[];for(const f of files)added.push(await shrink(f));
     await bills(day,l=>[...l,...added]);await showPhotos();
+    detect(day,added);
     if(autoOn()&&day<cutoff())$('billMsg').textContent='Ngày này đã quá 15 ngày: ảnh sẽ tự xóa khi mở lại ứng dụng.';
   }catch(err){$('billMsg').textContent='Không lưu được ảnh này.'}
 };
