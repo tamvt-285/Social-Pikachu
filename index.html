@@ -168,6 +168,10 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
 #guide button{min-height:36px;padding:4px 8px;text-align:left;font-size:14px}
 #guide .slot{border-style:dashed;color:#6b7690}
 #guide .now{border:2px solid var(--blue);background:#fff6c2;color:var(--ink);font-weight:700}
+#guide{grid-template-columns:1fr 1fr;max-height:none}
+.line-up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.line-up label{display:block;font-size:12px;margin-top:4px}
+.line-up select{display:block;width:100%;min-height:38px}
 </style>
 </head>
 <body>
@@ -222,7 +226,7 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
   <div id="picker">
     <a class="board-link" id="resume" href="tournament.html" hidden>Tiếp tục trận đang chơi</a>
     <label for="mode">Thể thức</label>
-    <select id="mode"><option value="s">Đánh đơn</option><option value="w">Đôi nữ</option><option value="m">Đôi nam</option><option value="x">Đôi nam nữ</option><option value="rr">Round robin (vòng tròn)</option><option value="k">King of the Court (vua sân)</option><option value="mlp">MLP (đồng đội 2 nam 2 nữ)</option></select>
+    <select id="mode"><option value="s">Đánh đơn</option><option value="w">Đôi nữ</option><option value="m">Đôi nam</option><option value="x">Đôi nam nữ</option><option value="rr">Round robin (vòng tròn)</option><option value="k">King of the Court (vua sân)</option><option value="mlp">MLP giải đồng đội (4 nam 2 nữ)</option></select>
     <select id="rrSize" aria-label="Số người mỗi đội"><option value="1">Mỗi đội 1 người</option><option value="2" selected>Mỗi đội 2 người</option></select>
     <div id="rrBox"></div>
     <div class="mode sex"><button type="button" data-sex="">Tất cả</button><button type="button" data-sex="m"><i class="gi m"></i>Nam</button><button type="button" data-sex="f"><i class="gi f"></i>Nữ</button></div>
@@ -250,7 +254,7 @@ select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10p
   <p id="billAdminMsg" role="status"></p>
   <button type="button" id="wipe">🗑 Xóa tất cả ảnh bill</button>
   </div>
-  <p style="font-size:12px;text-align:center">Phiên bản 43</p>
+  <p style="font-size:12px;text-align:center">Phiên bản 46</p>
   <label for="iconStyle">Kiểu icon nam / nữ</label>
   <select id="iconStyle"><option value="person">Hình người</option><option value="symbol">Ký hiệu ♂ ♀</option><option value="face">Khuôn mặt tóc ngắn / tóc dài</option></select>
   <p><i class="gi m"></i>Nam &nbsp; <i class="gi f"></i>Nữ</p>
@@ -650,15 +654,18 @@ const ORDER=[[1,false],[1,true],[2,false],[2,true]];
 const turn=()=>ORDER.find(([t,f])=>!side(t).some(x=>female(x)===f));
 const isRR=()=>['rr','k','mlp'].includes($('mode').value);
 const isMLP=()=>$('mode').value==='mlp';
-const rkey=()=>isMLP()?'social-pikachu-mlp':$('mode').value==='k'?'social-pikachu-king':'social-pikachu-rr';
+const rkey=()=>isMLP()?'social-pikachu-mlp2':$('mode').value==='k'?'social-pikachu-king':'social-pikachu-rr';
 const teamCount=()=>Math.max(0,...Object.values(team));
 // MLP fills team 1 then team 2: two men first, then two women
 const picked=(t,f)=>side(t).filter(n=>female(n)===f);
-function mlpTurn(){for(const t of [1,2])for(const f of [false,true])if(picked(t,f).length<2)return [t,f]}
+const need=f=>f?2:4;
+const mlpFull=t=>picked(t,false).length===4&&picked(t,true).length===2;
+function mlpTurn(){for(let t=1;t<=6;t++)for(const f of [false,true])if(picked(t,f).length<need(f))return [t,f]}
 function renderGuide(next){
-  $('guide').replaceChildren(...[1,2].map(t=>{
+  const shown=Math.max(2,teamCount(),next?next[0]:6);
+  $('guide').replaceChildren(...Array.from({length:shown},(_,k)=>k+1).map(t=>{
     const box=document.createElement('div');box.append(line('b',`Đội ${t}`));
-    for(const f of [false,true])for(let i=0;i<2;i++){
+    for(const f of [false,true])for(let i=0;i<need(f);i++){
       const who=picked(t,f)[i];
       const cell=btn(who?`${who}  ✕`:f?'Nữ …':'Nam …',null,()=>{if(who){delete team[who];renderMatch()}});
       cell.prepend(gi(f));
@@ -697,9 +704,10 @@ function renderMatch(){
   list.forEach((n,i)=>$('pool').children[i].prepend(gi(female(n))));
   let full;
   if(isMLP()){
-    full=side(1).length===4&&side(2).length===4;
+    const count=teamCount();
+    full=count>=2&&Array.from({length:count},(_,i)=>mlpFull(i+1)).every(Boolean);
     renderGuide(next);
-    $('teams').textContent=next?`Bước ${Object.keys(team).length+1}/8: chọn ${next[1]?'Nữ':'Nam'} cho Đội ${next[0]}`:'Đã đủ 2 đội. Bấm Bắt đầu MLP.';
+    $('teams').textContent=(next?`Chọn ${next[1]?'Nữ':'Nam'} cho Đội ${next[0]}`:'Đã đủ 6 đội.')+(full?' — có thể bắt đầu':'');
   }else if(rr){
     const count=teamCount(), complete=Array.from({length:count},(_,i)=>side(i+1).length===size).every(Boolean);
     full=count>=3&&complete;
@@ -780,45 +788,110 @@ function renderKing(k){
   stop.id='rrStop';
   $('rrBox').replaceChildren(court,line('p',`Chờ: ${wait.map(name).join(' → ')||'không có'}`),line('h2',`Số trận thắng (${n} trận)`),table,...(log.length?[line('h2','Các trận đã đấu'),grid(['#','Đội A','Tỉ số','Đội B'],log)]:[]),stop);
 }
-// MLP: women's, men's and two mixed games; 2-2 goes to the DreamBreaker
-function renderMLP(x){
-  const men=t=>t.filter(n=>!female(n)), women=t=>t.filter(female);
-  const games=[['Đôi nữ',women],['Đôi nam',men],['Nam nữ 1',t=>[men(t)[0],women(t)[0]]],['Nam nữ 2',t=>[men(t)[1],women(t)[1]]]];
-  const score=[0,0];
-  const rows=games.map(([label,pick],i)=>{
-    const pairs=x.teams.map(pick), r=x.res['k'+i];
-    let cell;
-    if(r){score[r.wins[0]>r.wins[1]?0:1]++;cell=line('strong',r.games.map(g=>g.join('-')).join(', '))}
-    else{cell=btn('Đấu',null,()=>openBoard(cell,pairs,{id:x.id,key:'k'+i,store:rkey()}));cell.className='primary'}
-    return [label,pairs[0].join(' / '),cell,pairs[1].join(' / ')];
-  });
-  const parts=[line('h2',`Đội 1  ${score[0]} – ${score[1]}  Đội 2`),grid(['Trận','Đội 1','Tỉ số','Đội 2'],rows)];
+// MLP league: round robin, then semi-finals and a final
+const sum=a=>a.reduce((s,w)=>(s[w]++,s),[0,0]);
+const dbWon=(p,q)=>Math.max(p,q)>=21&&Math.abs(p-q)>=2;
+// men [a,b,c,d], women [e,f]: mixed are a+e and b+f, men's doubles c+d, so everyone plays
+function lineup(x,tie,t){
+  return x.line[tie+'/'+t]||{m:x.teams[t].filter(n=>!female(n)),f:x.teams[t].filter(female)};
+}
+function result(x,tie){
+  const score=[0,0];let points=[0,0],done=0;
+  for(let i=0;i<4;i++){
+    const r=x.res[tie+':'+i];if(!r)continue;
+    done++;score[r.wins[0]>r.wins[1]?0:1]++;r.games.forEach(g=>{points[0]+=g[0];points[1]+=g[1]});
+  }
+  const db=sum(x.pts[tie]||[]), even=score[0]===2&&score[1]===2;
   let winner=score[0]>=3?0:score[1]>=3?1:-1;
-  if(score[0]===2&&score[1]===2){
-    const [a,b]=x.pts.reduce((s,w)=>(s[w]++,s),[0,0]);
-    if(Math.max(a,b)>=21&&Math.abs(a-b)>=2)winner=a>b?0:1;
-    const order=t=>[women(t)[0],men(t)[0],women(t)[1],men(t)[1]], turnNo=Math.floor((a+b)/4)%4;
-    const save=()=>{
+  if(even&&dbWon(...db))winner=db[0]>db[1]?0:1;
+  return {score,points,db,even,winner,done,finished:done===4&&winner>=0};
+}
+function ties(x){
+  const n=x.teams.length, group=[];
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)group.push({id:`g${a}-${b}`,label:'Vòng tròn',t:[a,b]});
+  const table=x.teams.map((_,i)=>({i,pts:0,won:0,lost:0,diff:0}));
+  for(const g of group){
+    const r=result(x,g.id);if(!r.finished)continue;
+    g.t.forEach((team,side)=>{
+      const row=table[team], win=r.winner===side;
+      row.pts+=r.even?(win?2:1):(win?3:0);row.won+=r.score[side];row.lost+=r.score[1-side];row.diff+=r.points[side]-r.points[1-side];
+    });
+  }
+  table.sort((p,q)=>q.pts-p.pts||(q.won-q.lost)-(p.won-p.lost)||q.diff-p.diff);
+  const out=[...group], over=group.every(g=>result(x,g.id).finished), win=k=>k.t[result(x,k.id).winner];
+  if(over&&n>=4){
+    const semi=[{id:'sf1',label:'Bán kết 1',t:[table[0].i,table[3].i]},{id:'sf2',label:'Bán kết 2',t:[table[1].i,table[2].i]}];
+    out.push(...semi);
+    if(semi.every(s=>result(x,s.id).finished))out.push({id:'f',label:'Chung kết',t:semi.map(win)});
+  }else if(over&&n===3)out.push({id:'f',label:'Chung kết',t:[table[0].i,table[1].i]});
+  const last=out[out.length-1];
+  const champion=(n===2||last.id==='f')&&result(x,last.id).finished?win(last):-1;
+  return {all:out,table,champion};
+}
+function saveMLP(x){try{localStorage.setItem(rkey(),JSON.stringify(x))}catch(e){}}
+function renderTie(x,k,index){
+  const r=result(x,k.id), names=k.t.map(t=>`Đội ${t+1}`), L=k.t.map(t=>lineup(x,k.id,t));
+  const parts=[line('h2',`${k.label}: ${names[0]}  ${r.score[0]} – ${r.score[1]}  ${names[1]}`)];
+  if(!r.done){
+    const box=document.createElement('div');box.className='line-up';
+    k.t.forEach((t,side)=>{
+      const col=document.createElement('div'),l=L[side];col.append(line('b',`Đội hình ${names[side]}`));
+      const pick=(text,list,pos)=>{
+        const s=document.createElement('select');list.forEach(n=>s.add(new Option(n,n)));s.value=list[pos];
+        s.onchange=()=>{const i=list.indexOf(s.value);[list[pos],list[i]]=[list[i],list[pos]];x.line[k.id+'/'+t]=l;saveMLP(x);renderMatch()};
+        const lab=line('label',text);lab.append(s);col.append(lab);
+      };
+      pick('Nam nữ 1: nam',l.m,0);pick('Nam nữ 1: nữ',l.f,0);pick('Nam nữ 2: nam',l.m,1);
+      box.append(col);
+    });
+    parts.push(box);
+  }
+  const pairs=[['Đôi nữ',l=>[l.f[0],l.f[1]]],['Đôi nam',l=>[l.m[2],l.m[3]]],['Nam nữ 1',l=>[l.m[0],l.f[0]]],['Nam nữ 2',l=>[l.m[1],l.f[1]]]];
+  parts.push(grid(['Trận',names[0],'Tỉ số',names[1]],pairs.map(([label,f],i)=>{
+    const two=L.map(f), res=x.res[k.id+':'+i];
+    let cell;
+    if(res)cell=line('strong',res.games.map(g=>g.join('-')).join(', '));
+    else{cell=btn('Đấu',null,()=>{x.line[k.id+'/'+k.t[0]]=L[0];x.line[k.id+'/'+k.t[1]]=L[1];saveMLP(x);openBoard(cell,two,{id:x.id,key:k.id+':'+i,store:rkey()})});cell.className='primary'}
+    return [label,two[0].join(' / '),cell,two[1].join(' / ')];
+  })));
+  if(r.even){
+    const [a,b]=r.db, at=Math.floor((a+b)/4)%4, order=l=>[l.f[0],l.m[0],l.f[1],l.m[1]];
+    const change=fn=>{
+      x.pts[k.id]=x.pts[k.id]||[];fn(x.pts[k.id]);saveMLP(x);
       try{
-        localStorage.setItem(rkey(),JSON.stringify(x));
-        const [p,q]=x.pts.reduce((s,w)=>(s[w]++,s),[0,0]), hist=(stored(HKEY)||[]).filter(r=>r.id!==x.id+1);
-        if(Math.max(p,q)>=21&&Math.abs(p-q)>=2)hist.push({id:x.id+1,fmt:'MLP DreamBreaker',names:['Đội 1','Đội 2'],members:x.teams,games:[[p,q]],wins:p>q?[1,0]:[0,1]});
+        const p=sum(x.pts[k.id]), id=x.id+index+1, hist=(stored(HKEY)||[]).filter(h=>h.id!==id);
+        if(dbWon(...p))hist.push({id,fmt:'MLP DreamBreaker',names,members:k.t.map(t=>x.teams[t]),games:[p],wins:p[0]>p[1]?[1,0]:[0,1]});
         localStorage.setItem(HKEY,JSON.stringify(hist));
       }catch(e){}
       renderMatch();
     };
     parts.push(line('h2',`DreamBreaker  ${a} – ${b}`));
-    if(winner<0){
-      parts.push(line('p',`Trên sân: ${order(x.teams[0])[turnNo]} vs ${order(x.teams[1])[turnNo]} (đổi người sau mỗi 4 điểm)`));
+    if(!dbWon(a,b)){
+      parts.push(line('p',`Trên sân: ${order(L[0])[at]} vs ${order(L[1])[at]} (đổi người sau mỗi 4 điểm)`));
       const row=document.createElement('div');row.className='row';
-      [0,1].forEach(t=>{const p=btn(`+1 Đội ${t+1}`,null,()=>{x.pts.push(t);save()});p.className='primary';row.append(p)});
+      [0,1].forEach(s=>{const p=btn(`+1 ${names[s]}`,null,()=>change(v=>v.push(s)));p.className='primary';row.append(p)});
       parts.push(row);
     }
-    if(x.pts.length)parts.push(btn('Hoàn tác điểm',null,()=>{x.pts.pop();save()}));
+    if(a+b)parts.push(btn('Hoàn tác điểm',null,()=>change(v=>v.pop())));
   }
-  if(winner>=0)parts.push(line('h2',`🏆 Đội ${winner+1} thắng: ${x.teams[winner].join(', ')}`));
-  const stop=btn('Kết thúc MLP',null,()=>{
-    if(!stop.dataset.ok){stop.dataset.ok=1;stop.textContent='Bấm lần nữa để xóa';return}
+  return parts;
+}
+function renderMLP(x){
+  const {all,table,champion}=ties(x), open=all.findIndex(k=>k.id===x.open);
+  const parts=[];
+  if(champion>=0)parts.push(line('h2',`🏆 Vô địch: Đội ${champion+1}`),line('p',x.teams[champion].join(', ')));
+  if(open>=0){
+    parts.push(btn('‹ Bảng đấu',null,()=>{delete x.open;saveMLP(x);renderMatch()}),...renderTie(x,all[open],open));
+  }else{
+    parts.push(line('h2','Bảng xếp hạng'),grid(['Đội','Điểm','Trận T-B','Hiệu số'],table.map(r=>[`Đội ${r.i+1}`,r.pts,`${r.won}-${r.lost}`,(r.diff>0?'+':'')+r.diff])),
+      line('h2','Lịch thi đấu'),grid(['Vòng','Cặp đấu','Kết quả',''],all.map(k=>{
+        const r=result(x,k.id), go=btn(r.finished?'Xem':'Mở',null,()=>{x.open=k.id;saveMLP(x);renderMatch();scrollTo(0,0)});
+        if(!r.finished)go.className='primary';
+        return [k.label,`Đội ${k.t[0]+1} – Đội ${k.t[1]+1}`,r.done?`${r.score[0]}-${r.score[1]}`+(r.even&&r.finished?` (DB ${r.db.join('-')})`:''):'–',go];
+      })),line('h2','Danh sách đội'),...x.teams.map((t,i)=>line('p',`Đội ${i+1}: ${t.join(', ')}`)));
+  }
+  const stop=btn('Kết thúc giải MLP',null,()=>{
+    if(!stop.dataset.ok){stop.dataset.ok=1;stop.textContent='Bấm lần nữa để xóa giải';return}
     try{localStorage.removeItem(rkey())}catch(e){}
     team={};renderMatch();
   });
@@ -890,7 +963,7 @@ $('navA').onclick=e=>{e.preventDefault();openCal(false);admin(false);match(false
 $('go').onclick=()=>{
   if(!isRR())return openBoard($('go'),[side(1),side(2)],null);
   try{
-    localStorage.setItem(rkey(),JSON.stringify({id:Date.now(),teams:Array.from({length:teamCount()},(_,i)=>side(i+1)),res:{},pts:[]}));
+    localStorage.setItem(rkey(),JSON.stringify({id:Date.now(),teams:Array.from({length:teamCount()},(_,i)=>side(i+1)),res:{},pts:{},line:{}}));
     team={};renderMatch();scrollTo(0,0);
   }catch(e){$('teams').textContent='Không lưu được giải đấu trên máy này.'}
 };

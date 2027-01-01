@@ -122,6 +122,35 @@ input.locked{background:transparent!important;border-color:transparent!important
 #ffPanel select,#ffPanel button{width:100%;margin-bottom:8px;min-height:44px}
 #ffOk{background:#d32f2f;color:#fff;border:0;border-radius:10px;font-weight:700}
 #ffBtn{color:#d32f2f}
+.tools:has(#undo){display:grid;grid-template-columns:repeat(3,1fr)}
+#undo,#to0,#to1,#fsBtn,#edit,#ffBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:64px;padding:8px 4px;font-size:12px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+#undo::before,#to0::before,#to1::before,#fsBtn::before,#edit::before,#ffBtn::before{content:"";width:26px;height:26px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#undo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%205L4%2010l5%205%27/%3E%3Cpath%20d%3D%27M4%2010h10a6%206%200%20010%2012h-3%27/%3E%3C/svg%3E")}
+#to0{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%209v4l3%202M9%202h6%27/%3E%3C/svg%3E")}
+#to1{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%209v4l3%202M9%202h6%27/%3E%3C/svg%3E")}
+#fsBtn{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%209V4h5M15%204h5v5M20%2015v5h-5M9%2020H4v-5%27/%3E%3C/svg%3E")}
+#edit{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h10M18%206h2M4%2012h4M12%2012h8M4%2018h10M18%2018h2%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%276%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2718%27%20r%3D%272%27/%3E%3C/svg%3E")}
+#ffBtn{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2022V3M5%204h13l-3%204.5%203%204.5H5%27/%3E%3C/svg%3E")}
+/* compact match screen */
+.sp-head{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:5px}
+.sp-head img{width:52px;padding:3px}
+.nav2{padding-top:6px}
+.nav2 a{padding:6px}
+#game .board{gap:8px;margin-bottom:8px}
+#game .team{padding:8px 6px;min-height:0}
+#game .team .name{font-size:15px}
+#game .team .score{font-size:76px;line-height:1}
+#game .team .tag{font-size:12px;line-height:1.3;min-height:0;margin-top:2px}
+#game .call{padding:6px 10px;margin-bottom:8px}
+#game .call .big{font-size:32px;line-height:1.1}
+#callHelp,#rules{display:none}
+#game .actions button{padding:10px;min-height:52px;margin-bottom:8px;font-size:15px;line-height:1.25}
+#game .actions{margin-bottom:8px;gap:0}
+#game .actions button:last-child{margin-bottom:0}
+.tools:has(#undo){grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}
+#undo,#to0,#to1,#fsBtn,#edit,#ffBtn{min-height:58px;padding:5px 1px;font-size:10px;justify-content:flex-start;gap:2px}
+#undo::before,#to0::before,#to1::before,#fsBtn::before,#edit::before,#ffBtn::before{width:22px;height:22px}
+#logCard{padding:8px 12px;max-height:110px;overflow:auto}
 </style>
 </head>
 <body>
@@ -298,7 +327,7 @@ function render0(){
     var serving = g.srv===i && g.winner===null;
     var mb = (S.cfg.members || [])[i] || [], mem = mb.slice(0, dbl ? 2 : 1).filter(Boolean).join(' / '), who = serving ? (mb[dbl ? g.num - 1 : 0] || '') : '';
     var tag = serving ? '<i></i>Đang giao bóng' + (dbl ? ' · người giao số ' + g.num : '') + (who ? ' (' + esc(who) + ')' : '') : '&nbsp;';
-    return '<div class="team'+(serving?' serving':'')+'"><div class="name">'+esc(n[i])+'</div><div class="mem">'+(mem?esc(mem):'&nbsp;')+'</div><div class="score" aria-label="'+esc(n[i])+' '+g.s[i]+' điểm">'+g.s[i]+'</div><div class="tag">'+tag+'</div></div>';
+    return '<div class="team'+(serving?' serving':'')+'"><div class="name">'+esc(n[i])+'</div>'+(mem && mem.replace(/[^\p{L}\p{N}]/gu,'') !== n[i].replace(/[^\p{L}\p{N}]/gu,'') ? '<div class="mem">'+esc(mem)+'</div>' : '')+'<div class="score" aria-label="'+esc(n[i])+' '+g.s[i]+' điểm">'+g.s[i]+'</div><div class="tag">'+tag+'</div></div>';
   }).join('');
 
   var over = g.winner!==null;
@@ -309,7 +338,7 @@ function render0(){
   if (S.cfg.bestOf > 1) parts.push('Ván ' + S.m.n + ' · thắng ' + Math.ceil(S.cfg.bestOf/2) + ' ván · tỷ số ván ' + S.m.wins[0] + '–' + S.m.wins[1]);
   if (S.m.games.length) parts.push('Các ván: ' + S.m.games.map(function(x){ return x[0] + '-' + x[1]; }).join(', '));
   $('match').textContent = parts.join(' · ');
-  for (var k=0;k<2;k++){ $('to'+k).textContent = 'Timeout ' + n[k] + ' (' + g.to[k] + ')'; $('to'+k).disabled = over || g.to[k] <= 0; }
+  for (var k=0;k<2;k++){ $('to'+k).textContent = n[k] + ' (' + g.to[k] + ')'; $('to'+k).setAttribute('aria-label','Timeout ' + n[k] + ', còn ' + g.to[k]); $('to'+k).disabled = over || g.to[k] <= 0; }
   $('winner').hidden = !over;
   if (over) {
     $('winner').innerHTML = '<div class="big">'+esc(n[g.winner])+(mo && S.cfg.bestOf > 1 ? ' thắng trận ' + S.m.wins[g.winner] + '–' + S.m.wins[1-g.winner] + ' ván' : ' thắng ván ' + g.s[g.winner] + '–' + g.s[1-g.winner])+'</div>';
@@ -485,7 +514,7 @@ try {
   if (p) {
     S.cfg.fmt = localStorage.getItem('social-pikachu-fmt');
     S.cfg.rr = JSON.parse(localStorage.getItem('social-pikachu-rrm'));
-    if (S.cfg.rr && S.cfg.rr.store === 'social-pikachu-mlp') { S.cfg.target = 11; S.cfg.win2 = true; S.cfg.bestOf = 1; }
+    if (S.cfg.rr && S.cfg.rr.store === 'social-pikachu-mlp2') { S.cfg.target = 11; S.cfg.win2 = true; S.cfg.bestOf = 1; }
     S.cfg.mode = p[0].length > 1 ? 'doubles' : 'singles';
     S.cfg.members = p.map(function(t){ return [t[0], t[1]||'']; });
     S.cfg.names = p.map(function(t){ return t.join(' / '); });
